@@ -1,0 +1,1429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sensory Experience Simulator</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: #0a0a0f;
+    color: #e0e0e0;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ===== INTRO SCREEN ===== */
+  .intro-screen {
+    position: fixed;
+    inset: 0;
+    background: #0a0a0f;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: opacity 0.8s;
+  }
+
+  .intro-screen.hidden { opacity: 0; pointer-events: none; }
+
+  .intro-content {
+    max-width: 640px;
+    padding: 40px;
+    text-align: center;
+  }
+
+  .intro-content h1 {
+    font-size: 32px;
+    font-weight: 700;
+    margin-bottom: 16px;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .intro-content p {
+    color: #999;
+    line-height: 1.7;
+    margin-bottom: 16px;
+    font-size: 15px;
+  }
+
+  .intro-content .warning {
+    background: rgba(231,76,60,0.1);
+    border: 1px solid rgba(231,76,60,0.3);
+    border-radius: 8px;
+    padding: 12px 16px;
+    color: #e74c3c;
+    font-size: 13px;
+    margin-bottom: 24px;
+  }
+
+  .intro-btn {
+    padding: 14px 40px;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: #fff;
+    border: none;
+    border-radius: 50px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .intro-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(102,126,234,0.4); }
+
+  /* ===== NAVIGATION ===== */
+  .top-bar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 56px;
+    background: rgba(10,10,15,0.9);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid #1a1a2a;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px;
+    z-index: 100;
+  }
+
+  .top-bar h2 {
+    font-size: 14px;
+    font-weight: 600;
+    color: #888;
+  }
+
+  .panic-btn {
+    padding: 8px 20px;
+    background: #e74c3c;
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    animation: pulse-red 2s infinite;
+  }
+
+  @keyframes pulse-red {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(231,76,60,0.4); }
+    50% { box-shadow: 0 0 0 8px rgba(231,76,60,0); }
+  }
+
+  /* ===== SCENARIO SELECTOR ===== */
+  .scenario-nav {
+    position: fixed;
+    top: 56px;
+    left: 0;
+    right: 0;
+    background: rgba(14,14,20,0.95);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid #1a1a2a;
+    display: flex;
+    gap: 4px;
+    padding: 8px 12px;
+    overflow-x: auto;
+    z-index: 99;
+  }
+
+  .scenario-tab {
+    padding: 8px 16px;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    color: #666;
+    font-size: 13px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.15s;
+  }
+
+  .scenario-tab:hover { color: #aaa; background: #1a1a2a; }
+  .scenario-tab.active { color: #fff; background: #1e1e2e; border-color: #333; }
+
+  /* ===== MAIN CONTENT ===== */
+  .main-content {
+    padding-top: 110px;
+    min-height: 100vh;
+  }
+
+  /* ===== SCENARIO CONTAINER ===== */
+  .scenario {
+    display: none;
+    min-height: calc(100vh - 110px);
+  }
+
+  .scenario.active { display: block; }
+
+  .scenario-header {
+    text-align: center;
+    padding: 40px 20px 20px;
+  }
+
+  .scenario-header h2 {
+    font-size: 28px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  .scenario-header p {
+    color: #666;
+    max-width: 500px;
+    margin: 0 auto;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  .scenario-controls {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    padding: 20px;
+    flex-wrap: wrap;
+  }
+
+  .control-btn {
+    padding: 10px 24px;
+    background: #1a1a2e;
+    border: 1px solid #2a2a3a;
+    border-radius: 8px;
+    color: #aaa;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .control-btn:hover { background: #222240; border-color: #444; color: #fff; }
+  .control-btn.active { background: rgba(102,126,234,0.2); border-color: #667eea; color: #667eea; }
+
+  .intensity-slider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    justify-content: center;
+    padding: 10px 20px;
+  }
+
+  .intensity-slider label {
+    font-size: 12px;
+    color: #666;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .intensity-slider input[type="range"] {
+    width: 200px;
+    accent-color: #667eea;
+  }
+
+  .intensity-value {
+    font-size: 13px;
+    color: #667eea;
+    font-weight: 600;
+    min-width: 30px;
+  }
+
+  /* ===== SIMULATION CANVAS ===== */
+  .sim-area {
+    position: relative;
+    margin: 20px auto;
+    max-width: 900px;
+    min-height: 500px;
+    background: #111;
+    border-radius: 16px;
+    border: 1px solid #222;
+    overflow: hidden;
+  }
+
+  /* ===== SCENARIO 1: SENSORY OVERLOAD (GROCERY STORE) ===== */
+  .grocery-scene {
+    position: relative;
+    width: 100%;
+    height: 500px;
+    background: #f5f0e8;
+    overflow: hidden;
+    cursor: default;
+  }
+
+  .grocery-scene * { transition: none !important; }
+
+  .grocery-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  .grocery-text {
+    position: absolute;
+    font-weight: 700;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  .grocery-sound-indicator {
+    position: absolute;
+    border-radius: 50%;
+    border: 2px solid;
+    pointer-events: none;
+    animation: sound-ring 1.5s ease-out infinite;
+  }
+
+  @keyframes sound-ring {
+    0% { transform: scale(0.5); opacity: 0.8; }
+    100% { transform: scale(2.5); opacity: 0; }
+  }
+
+  .flicker-light {
+    position: absolute;
+    background: #fff;
+    pointer-events: none;
+  }
+
+  /* ===== SCENARIO 2: CONVERSATION DIFFICULTY ===== */
+  .conversation-scene {
+    position: relative;
+    width: 100%;
+    height: 500px;
+    background: #1a1a2a;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .speaker-area {
+    display: flex;
+    gap: 60px;
+    align-items: flex-start;
+    margin-bottom: 40px;
+  }
+
+  .speaker {
+    text-align: center;
+    width: 120px;
+  }
+
+  .speaker-avatar {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    background: #2a2a4a;
+    margin: 0 auto 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+    position: relative;
+  }
+
+  .speaker-avatar.talking {
+    animation: talk-pulse 0.3s ease-in-out infinite alternate;
+  }
+
+  @keyframes talk-pulse {
+    0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(102,126,234,0.3); }
+    100% { transform: scale(1.05); box-shadow: 0 0 0 10px rgba(102,126,234,0); }
+  }
+
+  .speaker-name {
+    font-size: 12px;
+    color: #666;
+  }
+
+  .speech-bubble {
+    background: #2a2a4a;
+    border-radius: 16px;
+    padding: 20px 28px;
+    max-width: 500px;
+    font-size: 16px;
+    line-height: 1.6;
+    text-align: center;
+    min-height: 80px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+
+  .word { display: inline; transition: all 0.1s; }
+  .word.focus { color: #fff; }
+  .word.blur { color: #333; filter: blur(1.5px); }
+  .word.gone { opacity: 0; }
+
+  .bg-noise-text {
+    position: absolute;
+    color: #444;
+    font-size: 13px;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+
+  /* ===== SCENARIO 3: TEXTURE SENSITIVITY ===== */
+  .texture-scene {
+    width: 100%;
+    height: 500px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: #111118;
+    position: relative;
+  }
+
+  .texture-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    padding: 20px;
+    max-width: 600px;
+  }
+
+  .texture-card {
+    width: 120px;
+    height: 120px;
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    border: 2px solid #222;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .texture-card:hover { border-color: #444; }
+  .texture-card .emoji { font-size: 36px; margin-bottom: 6px; }
+  .texture-card .label { font-size: 11px; color: #666; }
+
+  .discomfort-meter {
+    margin-top: 20px;
+    text-align: center;
+  }
+
+  .discomfort-bar {
+    width: 300px;
+    height: 8px;
+    background: #1a1a2a;
+    border-radius: 4px;
+    overflow: hidden;
+    margin: 8px auto;
+  }
+
+  .discomfort-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #2ecc71, #f1c40f, #e74c3c);
+    border-radius: 4px;
+    transition: width 0.5s;
+    width: 0%;
+  }
+
+  .discomfort-label {
+    font-size: 11px;
+    color: #666;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .texture-reaction {
+    margin-top: 12px;
+    font-size: 14px;
+    color: #888;
+    min-height: 24px;
+    font-style: italic;
+  }
+
+  /* ===== SCENARIO 4: ROUTINE DISRUPTION ===== */
+  .routine-scene {
+    width: 100%;
+    height: 500px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: #111118;
+    position: relative;
+  }
+
+  .routine-timeline {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: center;
+    padding: 20px;
+    max-width: 800px;
+  }
+
+  .routine-item {
+    padding: 12px 16px;
+    background: #1a1a2e;
+    border: 2px solid #2a2a3a;
+    border-radius: 10px;
+    text-align: center;
+    min-width: 100px;
+    cursor: grab;
+    transition: all 0.3s;
+    position: relative;
+  }
+
+  .routine-item .time { font-size: 11px; color: #555; margin-bottom: 4px; }
+  .routine-item .activity { font-size: 20px; margin-bottom: 4px; }
+  .routine-item .name { font-size: 11px; color: #888; }
+  .routine-item.ok { border-color: #2ecc71; }
+  .routine-item.disrupted {
+    border-color: #e74c3c;
+    animation: shake 0.5s ease-in-out;
+    background: rgba(231,76,60,0.1);
+  }
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-8px) rotate(-2deg); }
+    40% { transform: translateX(8px) rotate(2deg); }
+    60% { transform: translateX(-6px) rotate(-1deg); }
+    80% { transform: translateX(6px) rotate(1deg); }
+  }
+
+  .routine-arrow {
+    color: #333;
+    font-size: 18px;
+  }
+
+  .anxiety-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border-radius: 16px;
+    transition: all 0.5s;
+  }
+
+  .routine-message {
+    margin-top: 16px;
+    font-size: 14px;
+    min-height: 48px;
+    text-align: center;
+    max-width: 500px;
+    line-height: 1.5;
+  }
+
+  .disrupt-btn {
+    margin-top: 16px;
+    padding: 10px 24px;
+    background: #e74c3c;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .disrupt-btn:hover { background: #c0392b; }
+
+  .reset-btn {
+    margin-top: 8px;
+    padding: 8px 20px;
+    background: transparent;
+    color: #666;
+    border: 1px solid #333;
+    border-radius: 8px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+
+  /* ===== SCENARIO 5: SOCIAL CUES ===== */
+  .social-scene {
+    width: 100%;
+    height: 500px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: #111118;
+    padding: 20px;
+  }
+
+  .face-display {
+    width: 120px;
+    height: 120px;
+    background: #2a2a4a;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 64px;
+    margin-bottom: 16px;
+    position: relative;
+  }
+
+  .face-context {
+    font-size: 14px;
+    color: #888;
+    margin-bottom: 20px;
+    text-align: center;
+    max-width: 400px;
+    line-height: 1.5;
+    min-height: 44px;
+  }
+
+  .social-choices {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: 500px;
+  }
+
+  .social-choice {
+    padding: 10px 20px;
+    background: #1a1a2e;
+    border: 1px solid #2a2a3a;
+    border-radius: 8px;
+    color: #aaa;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .social-choice:hover { border-color: #555; color: #fff; }
+  .social-choice.correct { border-color: #2ecc71; color: #2ecc71; background: rgba(46,204,113,0.1); }
+  .social-choice.wrong { border-color: #e74c3c; color: #e74c3c; background: rgba(231,76,60,0.1); }
+
+  .social-feedback {
+    margin-top: 16px;
+    font-size: 14px;
+    min-height: 44px;
+    text-align: center;
+    max-width: 500px;
+    line-height: 1.5;
+  }
+
+  .social-score {
+    font-size: 12px;
+    color: #555;
+    margin-top: 8px;
+  }
+
+  .next-social-btn {
+    margin-top: 12px;
+    padding: 8px 20px;
+    background: #667eea;
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    font-size: 13px;
+    cursor: pointer;
+    display: none;
+  }
+
+  /* ===== EXPLANATION PANEL ===== */
+  .explanation {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 20px 20px 60px;
+  }
+
+  .explanation h3 {
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 8px;
+    color: #667eea;
+  }
+
+  .explanation p {
+    color: #888;
+    font-size: 14px;
+    line-height: 1.7;
+    margin-bottom: 12px;
+  }
+
+  .explanation .quote {
+    border-left: 3px solid #667eea;
+    padding-left: 16px;
+    margin: 16px 0;
+    font-style: italic;
+    color: #999;
+  }
+
+  /* ===== GLOBAL EFFECTS ===== */
+  .screen-shake { animation: screen-shake 0.3s ease-in-out; }
+  @keyframes screen-shake {
+    0%, 100% { transform: translate(0); }
+    25% { transform: translate(-3px, 2px); }
+    50% { transform: translate(3px, -2px); }
+    75% { transform: translate(-2px, 3px); }
+  }
+
+  .vignette {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 50;
+    transition: all 0.5s;
+  }
+</style>
+</head>
+<body>
+
+<!-- INTRO -->
+<div class="intro-screen" id="intro">
+  <div class="intro-content">
+    <h1>Sensory Experience Simulator</h1>
+    <p>This interactive experience helps illustrate some of the sensory and social processing differences that many autistic people navigate every day.</p>
+    <p>Each scenario simulates a specific aspect — sensory overload, conversation processing, texture sensitivity, routine disruption, and social cue reading.</p>
+    <div class="warning">
+      ⚠️ <strong>Sensory Warning:</strong> Some simulations include flashing lights, visual noise, and rapid movement. You can stop any simulation instantly with the red STOP button or press Escape.
+    </div>
+    <p style="font-size:13px; color:#666">This is a simplified illustration, not a clinical tool. Autism is a spectrum — every person's experience is unique.</p>
+    <br>
+    <button class="intro-btn" id="start-btn">Begin Experience</button>
+  </div>
+</div>
+
+<!-- TOP BAR -->
+<div class="top-bar">
+  <h2>Sensory Experience Simulator</h2>
+  <button class="panic-btn" id="stop-all">⬛ STOP ALL</button>
+</div>
+
+<!-- SCENARIO TABS -->
+<div class="scenario-nav">
+  <button class="scenario-tab active" data-scene="overload">🔊 Sensory Overload</button>
+  <button class="scenario-tab" data-scene="conversation">💬 Conversation</button>
+  <button class="scenario-tab" data-scene="texture">🤚 Texture</button>
+  <button class="scenario-tab" data-scene="routine">📋 Routine</button>
+  <button class="scenario-tab" data-scene="social">🎭 Social Cues</button>
+</div>
+
+<div class="main-content">
+
+  <!-- ===== SCENARIO 1: SENSORY OVERLOAD ===== -->
+  <div class="scenario active" id="scene-overload">
+    <div class="scenario-header">
+      <h2>🔊 Sensory Overload</h2>
+      <p>A trip to the grocery store. For many autistic people, everyday environments can be overwhelming — every sound, light, and movement demands attention simultaneously.</p>
+    </div>
+
+    <div class="intensity-slider">
+      <label>Intensity</label>
+      <input type="range" id="overload-intensity" min="0" max="100" value="0">
+      <span class="intensity-value" id="overload-value">0%</span>
+    </div>
+
+    <div class="scenario-controls">
+      <button class="control-btn" id="overload-start">▶ Start Simulation</button>
+      <button class="control-btn" id="overload-neurotypical">👁 Neurotypical Filter</button>
+    </div>
+
+    <div class="sim-area">
+      <div class="grocery-scene" id="grocery-scene">
+        <div class="grocery-overlay" id="grocery-overlay"></div>
+      </div>
+    </div>
+
+    <div class="explanation">
+      <h3>What's happening?</h3>
+      <p>Most people unconsciously filter sensory input — background music fades away, fluorescent flicker goes unnoticed, movement in peripheral vision is ignored. For many autistic people, this automatic filtering doesn't work the same way.</p>
+      <p>At low intensity, you see the scene as a neurotypical person might — organized and calm. As intensity increases, the simulation removes that filter: sounds compete for attention, lights flicker and pulse, colors become harsh, and every movement demands your focus.</p>
+      <div class="quote">"It's like every sense is turned to maximum volume all the time, with no way to turn any of them down." — Anonymous autistic adult</div>
+    </div>
+  </div>
+
+  <!-- ===== SCENARIO 2: CONVERSATION ===== -->
+  <div class="scenario" id="scene-conversation">
+    <div class="scenario-header">
+      <h2>💬 Conversation Processing</h2>
+      <p>Following a conversation when your brain processes language differently. Words can fragment, background noise competes equally with the speaker, and meaning gets lost.</p>
+    </div>
+
+    <div class="intensity-slider">
+      <label>Difficulty</label>
+      <input type="range" id="convo-intensity" min="0" max="100" value="30">
+      <span class="intensity-value" id="convo-value">30%</span>
+    </div>
+
+    <div class="scenario-controls">
+      <button class="control-btn active" id="convo-start">▶ Start Conversation</button>
+    </div>
+
+    <div class="sim-area">
+      <div class="conversation-scene" id="conversation-scene">
+        <div class="speaker-area">
+          <div class="speaker">
+            <div class="speaker-avatar" id="speaker1-avatar">👩</div>
+            <div class="speaker-name">Sarah</div>
+          </div>
+          <div class="speaker">
+            <div class="speaker-avatar" id="speaker2-avatar">👨</div>
+            <div class="speaker-name">Mike</div>
+          </div>
+        </div>
+        <div class="speech-bubble" id="speech-bubble">
+          <span id="speech-text">Press start to begin...</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="explanation">
+      <h3>What's happening?</h3>
+      <p>Auditory processing differences can make conversations feel like trying to listen to a specific instrument in an orchestra — except all instruments are the same volume. Background conversations, ambient noise, and the speaker's words all compete equally.</p>
+      <p>Words may arrive with a delay. Some words "drop out." The meaning of a sentence can be lost even when individual words are heard. This is especially challenging in group conversations or noisy environments.</p>
+      <div class="quote">"I hear everything at once. I can't separate your voice from the air conditioner, the clock ticking, or the person coughing three rooms away." — Autistic adult</div>
+    </div>
+  </div>
+
+  <!-- ===== SCENARIO 3: TEXTURE ===== -->
+  <div class="scenario" id="scene-texture">
+    <div class="scenario-header">
+      <h2>🤚 Texture Sensitivity</h2>
+      <p>Touch each texture to experience how certain sensations can feel intensely uncomfortable or even painful when sensory processing is heightened.</p>
+    </div>
+
+    <div class="sim-area">
+      <div class="texture-scene" id="texture-scene">
+        <div class="texture-grid" id="texture-grid"></div>
+        <div class="discomfort-meter">
+          <div class="discomfort-label">Discomfort Level</div>
+          <div class="discomfort-bar"><div class="discomfort-fill" id="discomfort-fill"></div></div>
+        </div>
+        <div class="texture-reaction" id="texture-reaction"></div>
+      </div>
+    </div>
+
+    <div class="explanation">
+      <h3>What's happening?</h3>
+      <p>Tactile hypersensitivity means that textures most people barely notice can feel intensely uncomfortable. Clothing tags can feel like sandpaper. Certain fabrics trigger an urgent need to remove them. Some food textures cause gagging regardless of taste.</p>
+      <p>This isn't being "picky" — it's a genuine neurological response where the brain amplifies tactile signals far beyond typical levels.</p>
+      <div class="quote">"Wearing jeans feels like my legs are wrapped in steel wool. It's not discomfort — it's actual pain that never stops." — Autistic teenager</div>
+    </div>
+  </div>
+
+  <!-- ===== SCENARIO 4: ROUTINE ===== -->
+  <div class="scenario" id="scene-routine">
+    <div class="scenario-header">
+      <h2>📋 Routine Disruption</h2>
+      <p>Routines provide predictability and safety. Watch what happens when the expected pattern breaks — and feel the anxiety escalate with each change.</p>
+    </div>
+
+    <div class="sim-area">
+      <div class="routine-scene" id="routine-scene">
+        <div class="routine-timeline" id="routine-timeline"></div>
+        <div class="routine-message" id="routine-message">Your daily routine. Everything is in order.</div>
+        <div>
+          <button class="disrupt-btn" id="disrupt-btn">⚡ Disrupt Routine</button>
+        </div>
+        <div>
+          <button class="reset-btn" id="reset-routine-btn">↩ Reset</button>
+        </div>
+        <div class="anxiety-overlay" id="anxiety-overlay"></div>
+      </div>
+    </div>
+
+    <div class="explanation">
+      <h3>What's happening?</h3>
+      <p>For many autistic people, routines aren't just preferences — they're essential coping mechanisms that make an unpredictable world manageable. When a routine is disrupted, it's not just inconvenient; it can trigger genuine anxiety and distress.</p>
+      <p>Each disruption compounds. One change might be tolerable. Multiple changes can feel catastrophic, not because the changes are objectively serious, but because the predictable framework that provides security has collapsed.</p>
+      <div class="quote">"When my routine breaks, it's like the floor disappears. I know logically it's fine, but my body is screaming that something is very wrong." — Autistic adult</div>
+    </div>
+  </div>
+
+  <!-- ===== SCENARIO 5: SOCIAL CUES ===== -->
+  <div class="scenario" id="scene-social">
+    <div class="scenario-header">
+      <h2>🎭 Social Cues Challenge</h2>
+      <p>Can you read the emotion and choose the right response? Many autistic people must consciously analyze what others read instinctively.</p>
+    </div>
+
+    <div class="sim-area">
+      <div class="social-scene" id="social-scene">
+        <div class="face-display" id="face-display">😐</div>
+        <div class="face-context" id="face-context">Press Next to start...</div>
+        <div class="social-choices" id="social-choices"></div>
+        <div class="social-feedback" id="social-feedback"></div>
+        <div class="social-score" id="social-score"></div>
+        <button class="next-social-btn" id="next-social-btn">Next →</button>
+      </div>
+    </div>
+
+    <div class="explanation">
+      <h3>What's happening?</h3>
+      <p>Neurotypical people read facial expressions, tone of voice, and body language automatically and almost instantly. For many autistic people, this requires conscious effort — like solving a puzzle in real-time during every interaction.</p>
+      <p>The subtle difference between a polite smile and a genuine one, between sarcasm and sincerity, between "I'm fine" meaning "I'm fine" and meaning "I'm upset" — these are learned rules, not intuitive readings.</p>
+      <div class="quote">"I've memorized hundreds of facial expression rules. But conversations move so fast that by the time I've decoded your expression, you've already changed it twice." — Autistic adult</div>
+    </div>
+  </div>
+
+</div>
+
+<div class="vignette" id="vignette"></div>
+
+<script>
+// ============== GLOBALS ==============
+let activeAnimations = [];
+let overloadRunning = false;
+let convoRunning = false;
+
+function stopAll() {
+  overloadRunning = false;
+  convoRunning = false;
+  activeAnimations.forEach(id => cancelAnimationFrame(id));
+  activeAnimations = [];
+  document.getElementById('grocery-overlay').innerHTML = '';
+  document.getElementById('vignette').style.background = '';
+  document.getElementById('grocery-scene').style.filter = '';
+  document.getElementById('overload-start').textContent = '▶ Start Simulation';
+  document.getElementById('convo-start').textContent = '▶ Start Conversation';
+  document.querySelectorAll('.speaker-avatar').forEach(a => a.classList.remove('talking'));
+}
+
+document.getElementById('stop-all').addEventListener('click', stopAll);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') stopAll(); });
+
+// ============== INTRO ==============
+document.getElementById('start-btn').addEventListener('click', () => {
+  document.getElementById('intro').classList.add('hidden');
+});
+
+// ============== SCENARIO TABS ==============
+document.querySelectorAll('.scenario-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    stopAll();
+    document.querySelectorAll('.scenario-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.scenario').forEach(s => s.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('scene-' + tab.dataset.scene).classList.add('active');
+  });
+});
+
+// ============== SCENARIO 1: SENSORY OVERLOAD ==============
+const overloadSlider = document.getElementById('overload-intensity');
+const overloadValue = document.getElementById('overload-value');
+
+overloadSlider.addEventListener('input', () => {
+  overloadValue.textContent = overloadSlider.value + '%';
+  if (overloadRunning) updateOverload();
+});
+
+const groceryItems = ['🥫', '🍞', '🥛', '🧀', '🍎', '🥩', '🥦', '🍕', '🧃', '🛒', '🏷️', '📢', '💡', '🔊'];
+const grocerySounds = ['BEEP!', 'ATTENTION SHOPPERS!', '♪♫♪', 'CLEANUP AISLE 5', 'PRICE CHECK', '*baby crying*', '*cart rattling*', '*phone ringing*', 'SALE!', '50% OFF!', 'BUY ONE GET ONE', '*fluorescent buzz*', '*door chime*', '*announcement*'];
+
+let overloadElements = [];
+
+function startOverload() {
+  if (overloadRunning) {
+    stopAll();
+    return;
+  }
+  overloadRunning = true;
+  document.getElementById('overload-start').textContent = '⬛ Stop';
+  animateOverload();
+}
+
+function animateOverload() {
+  if (!overloadRunning) return;
+  updateOverload();
+  activeAnimations.push(requestAnimationFrame(animateOverload));
+}
+
+function updateOverload() {
+  const intensity = overloadSlider.value / 100;
+  const overlay = document.getElementById('grocery-overlay');
+  const scene = document.getElementById('grocery-scene');
+  const vignette = document.getElementById('vignette');
+
+  // Flickering / color distortion
+  if (intensity > 0.2) {
+    const hue = Math.random() * 20 - 10;
+    const brightness = 100 + (Math.random() * intensity * 60);
+    const contrast = 100 + (intensity * 50);
+    const saturate = 100 + (intensity * 100);
+    scene.style.filter = `hue-rotate(${hue}deg) brightness(${brightness}%) contrast(${contrast}%) saturate(${saturate}%)`;
+  } else {
+    scene.style.filter = '';
+  }
+
+  // Random text/sound elements
+  if (Math.random() < intensity * 0.3) {
+    const el = document.createElement('div');
+    el.className = 'grocery-text';
+    el.textContent = grocerySounds[Math.floor(Math.random() * grocerySounds.length)];
+    el.style.left = Math.random() * 80 + 10 + '%';
+    el.style.top = Math.random() * 80 + 10 + '%';
+    el.style.fontSize = (12 + Math.random() * intensity * 30) + 'px';
+    el.style.color = `hsl(${Math.random() * 360}, 80%, ${50 + intensity * 30}%)`;
+    el.style.transform = `rotate(${Math.random() * 40 - 20}deg)`;
+    el.style.opacity = 0.4 + intensity * 0.6;
+    el.style.zIndex = 5;
+    overlay.appendChild(el);
+
+    setTimeout(() => el.remove(), 800 + Math.random() * 1500);
+  }
+
+  // Floating items
+  if (Math.random() < intensity * 0.2) {
+    const el = document.createElement('div');
+    el.className = 'grocery-text';
+    el.textContent = groceryItems[Math.floor(Math.random() * groceryItems.length)];
+    el.style.left = Math.random() * 90 + '%';
+    el.style.top = Math.random() * 90 + '%';
+    el.style.fontSize = (20 + Math.random() * 30) + 'px';
+    el.style.zIndex = 3;
+    overlay.appendChild(el);
+
+    setTimeout(() => el.remove(), 600 + Math.random() * 1000);
+  }
+
+  // Sound rings
+  if (Math.random() < intensity * 0.15) {
+    const el = document.createElement('div');
+    el.className = 'grocery-sound-indicator';
+    el.style.left = Math.random() * 80 + 10 + '%';
+    el.style.top = Math.random() * 80 + 10 + '%';
+    el.style.width = el.style.height = '40px';
+    el.style.borderColor = `hsl(${Math.random() * 60}, 80%, 60%)`;
+    el.style.zIndex = 2;
+    overlay.appendChild(el);
+
+    setTimeout(() => el.remove(), 1500);
+  }
+
+  // Light flashes
+  if (intensity > 0.5 && Math.random() < intensity * 0.1) {
+    const el = document.createElement('div');
+    el.className = 'flicker-light';
+    el.style.left = '0';
+    el.style.top = '0';
+    el.style.right = '0';
+    el.style.bottom = '0';
+    el.style.opacity = intensity * 0.3;
+    el.style.zIndex = 8;
+    overlay.appendChild(el);
+
+    setTimeout(() => el.remove(), 50 + Math.random() * 100);
+  }
+
+  // Vignette anxiety effect
+  const anxAlpha = intensity * 0.4;
+  vignette.style.background = `radial-gradient(ellipse at center, transparent 40%, rgba(${intensity > 0.6 ? '180,0,0' : '0,0,0'},${anxAlpha}) 100%)`;
+
+  // Cleanup excess elements
+  while (overlay.children.length > 50) {
+    overlay.removeChild(overlay.firstChild);
+  }
+}
+
+document.getElementById('overload-start').addEventListener('click', startOverload);
+
+document.getElementById('overload-neurotypical').addEventListener('click', function() {
+  this.classList.toggle('active');
+  if (this.classList.contains('active')) {
+    overloadSlider.value = 5;
+    overloadValue.textContent = '5%';
+  }
+});
+
+// ============== SCENARIO 2: CONVERSATION ==============
+const conversations = [
+  { speaker: 1, text: "So I was thinking we could go to that new restaurant downtown this weekend" },
+  { speaker: 2, text: "Oh yeah I heard about that place! Sarah went there last week and said the pasta was amazing" },
+  { speaker: 1, text: "Right but I also need to pick up the dry cleaning before five and the car needs gas" },
+  { speaker: 2, text: "We could take my car instead and maybe stop by the bookstore on the way" },
+  { speaker: 1, text: "That reminds me did you finish reading that book I lent you last month" },
+  { speaker: 2, text: "Honestly I got halfway through and then work got really busy you know how it is" },
+  { speaker: 1, text: "Speaking of work did you hear that the meeting got moved to Tuesday instead" },
+  { speaker: 2, text: "Wait which meeting the one with the new client or the team standup" },
+];
+
+const bgNoiseTexts = [
+  "...the weather tomorrow...", "...pick up milk...", "...did you see...",
+  "...can't believe...", "...and then she said...", "...excuse me...",
+  "...where's the...", "...running late...", "...don't forget...",
+  "...have you heard...", "...the price of...", "...I was just...",
+];
+
+let convoIndex = 0;
+
+const convoSlider = document.getElementById('convo-intensity');
+const convoValue = document.getElementById('convo-value');
+convoSlider.addEventListener('input', () => {
+  convoValue.textContent = convoSlider.value + '%';
+});
+
+function startConversation() {
+  if (convoRunning) {
+    stopAll();
+    return;
+  }
+  convoRunning = true;
+  convoIndex = 0;
+  document.getElementById('convo-start').textContent = '⬛ Stop';
+  showNextLine();
+}
+
+function showNextLine() {
+  if (!convoRunning || convoIndex >= conversations.length) {
+    if (convoRunning) {
+      convoIndex = 0;
+      setTimeout(showNextLine, 1000);
+    }
+    return;
+  }
+
+  const line = conversations[convoIndex];
+  const intensity = convoSlider.value / 100;
+  const bubble = document.getElementById('speech-text');
+  const scene = document.getElementById('conversation-scene');
+
+  // Speaker animation
+  document.querySelectorAll('.speaker-avatar').forEach(a => a.classList.remove('talking'));
+  document.getElementById(`speaker${line.speaker}-avatar`).classList.add('talking');
+
+  // Process words
+  const words = line.text.split(' ');
+  bubble.innerHTML = '';
+
+  words.forEach((word, i) => {
+    const span = document.createElement('span');
+    span.className = 'word';
+    span.textContent = word + ' ';
+
+    // Apply processing difficulty
+    if (intensity > 0.3 && Math.random() < intensity * 0.4) {
+      span.classList.add('blur');
+    }
+    if (intensity > 0.6 && Math.random() < intensity * 0.2) {
+      span.classList.add('gone');
+    }
+
+    // Delayed appearance
+    span.style.opacity = '0';
+    setTimeout(() => {
+      span.style.opacity = '';
+      if (intensity > 0.2 && Math.random() < intensity * 0.3) {
+        span.classList.add('blur');
+      }
+    }, i * (80 + intensity * 120));
+
+    bubble.appendChild(span);
+  });
+
+  // Background noise text
+  if (intensity > 0.2) {
+    const existingNoise = scene.querySelectorAll('.bg-noise-text');
+    existingNoise.forEach(n => n.remove());
+
+    const noiseCount = Math.floor(intensity * 8);
+    for (let i = 0; i < noiseCount; i++) {
+      const noise = document.createElement('div');
+      noise.className = 'bg-noise-text';
+      noise.textContent = bgNoiseTexts[Math.floor(Math.random() * bgNoiseTexts.length)];
+      noise.style.left = Math.random() * 80 + 10 + '%';
+      noise.style.top = Math.random() * 80 + 10 + '%';
+      noise.style.fontSize = (11 + Math.random() * 6) + 'px';
+      noise.style.opacity = 0.2 + intensity * 0.4;
+      noise.style.transform = `rotate(${Math.random() * 20 - 10}deg)`;
+      scene.appendChild(noise);
+    }
+  }
+
+  convoIndex++;
+  setTimeout(showNextLine, 3000 + intensity * 2000);
+}
+
+document.getElementById('convo-start').addEventListener('click', startConversation);
+
+// ============== SCENARIO 3: TEXTURE ==============
+const textures = [
+  { emoji: '🏷️', name: 'Clothing Tag', discomfort: 75, reaction: 'Sharp, scratchy, impossible to ignore. Like a tiny piece of sandpaper against your neck that NEVER stops.' },
+  { emoji: '🧤', name: 'Wool', discomfort: 85, reaction: 'Every fiber feels like a tiny needle. The itching sensation amplifies until it\'s all you can think about.' },
+  { emoji: '🍽️', name: 'Styrofoam', discomfort: 95, reaction: 'The squeaking sends electric shocks through your teeth and spine. Your whole body recoils.' },
+  { emoji: '🧽', name: 'Wet Sponge', discomfort: 60, reaction: 'The squishy, unpredictable texture makes your skin crawl. It feels wrong in a way that\'s hard to explain.' },
+  { emoji: '🍌', name: 'Mushy Banana', discomfort: 70, reaction: 'The slimy, soft texture triggers an instant gag reflex. The inconsistency of each bite is unbearable.' },
+  { emoji: '📰', name: 'Newspaper', discomfort: 50, reaction: 'The dry, powdery texture on your fingertips sets your teeth on edge. You can\'t wait to wash your hands.' },
+  { emoji: '🧶', name: 'Velvet', discomfort: 40, reaction: 'Stroking it one way feels fine. The other way? Like nails on a chalkboard, but on your fingertips.' },
+  { emoji: '✏️', name: 'Chalk', discomfort: 90, reaction: 'The dry, scraping, dusty sensation is unbearable. The sound it makes amplifies the feeling tenfold.' },
+];
+
+function initTextures() {
+  const grid = document.getElementById('texture-grid');
+  grid.innerHTML = '';
+  textures.forEach((t, i) => {
+    const card = document.createElement('div');
+    card.className = 'texture-card';
+    card.innerHTML = `<span class="emoji">${t.emoji}</span><span class="label">${t.name}</span>`;
+    card.addEventListener('click', () => touchTexture(i));
+    card.addEventListener('mouseenter', () => hoverTexture(i, card));
+    card.addEventListener('mouseleave', () => unhoverTexture(card));
+    grid.appendChild(card);
+  });
+}
+
+function touchTexture(index) {
+  const t = textures[index];
+  const fill = document.getElementById('discomfort-fill');
+  const reaction = document.getElementById('texture-reaction');
+
+  fill.style.width = t.discomfort + '%';
+  reaction.textContent = t.reaction;
+
+  if (t.discomfort > 70) {
+    document.getElementById('texture-scene').classList.add('screen-shake');
+    setTimeout(() => document.getElementById('texture-scene').classList.remove('screen-shake'), 300);
+  }
+}
+
+function hoverTexture(index, card) {
+  const t = textures[index];
+  if (t.discomfort > 60) {
+    card.style.borderColor = '#e74c3c';
+    card.style.background = 'rgba(231,76,60,0.1)';
+  }
+}
+
+function unhoverTexture(card) {
+  card.style.borderColor = '#222';
+  card.style.background = '';
+}
+
+initTextures();
+
+// ============== SCENARIO 4: ROUTINE ==============
+const routineItems = [
+  { time: '7:00', activity: '⏰', name: 'Wake Up' },
+  { time: '7:15', activity: '🚿', name: 'Shower' },
+  { time: '7:30', activity: '🥣', name: 'Breakfast' },
+  { time: '8:00', activity: '🚗', name: 'Commute' },
+  { time: '9:00', activity: '💻', name: 'Work' },
+  { time: '12:00', activity: '🥪', name: 'Lunch' },
+  { time: '5:00', activity: '🏠', name: 'Home' },
+  { time: '6:30', activity: '🍝', name: 'Dinner' },
+  { time: '9:00', activity: '📖', name: 'Read' },
+  { time: '10:00', activity: '😴', name: 'Sleep' },
+];
+
+const disruptions = [
+  { index: 2, message: "⚡ Breakfast cereal is finished. Need to eat something different.", emoji: '❓' },
+  { index: 3, message: "⚡ Road is closed. Must take a different route. How long will it take? Unknown.", emoji: '🚧' },
+  { index: 5, message: "⚡ Coworker wants to eat lunch together instead of alone. Social energy wasn't budgeted for this.", emoji: '👥' },
+  { index: 1, message: "⚡ Hot water is broken. Cold shower or skip? Neither option is acceptable.", emoji: '🥶' },
+  { index: 7, message: "⚡ Dinner plans changed. Partner wants to go out instead. New restaurant. Unknown menu. Unknown noise level.", emoji: '😰' },
+  { index: 4, message: "⚡ Surprise meeting scheduled. The whole afternoon plan shifts.", emoji: '📅' },
+];
+
+let disruptionCount = 0;
+let usedDisruptions = [];
+
+function initRoutine() {
+  const timeline = document.getElementById('routine-timeline');
+  timeline.innerHTML = '';
+  disruptionCount = 0;
+  usedDisruptions = [];
+
+  routineItems.forEach((item, i) => {
+    if (i > 0) {
+      const arrow = document.createElement('span');
+      arrow.className = 'routine-arrow';
+      arrow.textContent = '→';
+      timeline.appendChild(arrow);
+    }
+    const el = document.createElement('div');
+    el.className = 'routine-item ok';
+    el.id = `routine-${i}`;
+    el.innerHTML = `<div class="time">${item.time}</div><div class="activity">${item.activity}</div><div class="name">${item.name}</div>`;
+    timeline.appendChild(el);
+  });
+
+  document.getElementById('routine-message').textContent = 'Your daily routine. Everything is in order.';
+  document.getElementById('routine-message').style.color = '#2ecc71';
+  document.getElementById('anxiety-overlay').style.background = '';
+}
+
+function disruptRoutine() {
+  const available = disruptions.filter((_, i) => !usedDisruptions.includes(i));
+  if (!available.length) {
+    document.getElementById('routine-message').textContent = '💥 Complete routine collapse. Nothing is where it should be. Everything feels wrong.';
+    document.getElementById('routine-message').style.color = '#e74c3c';
+    return;
+  }
+
+  const dIdx = disruptions.indexOf(available[Math.floor(Math.random() * available.length)]);
+  usedDisruptions.push(dIdx);
+  const d = disruptions[dIdx];
+  disruptionCount++;
+
+  const el = document.getElementById(`routine-${d.index}`);
+  el.classList.remove('ok');
+  el.classList.add('disrupted');
+  el.querySelector('.activity').textContent = d.emoji;
+
+  // Re-trigger animation
+  el.style.animation = 'none';
+  void el.offsetWidth;
+  el.style.animation = '';
+
+  document.getElementById('routine-message').innerHTML = d.message;
+  document.getElementById('routine-message').style.color = '#e74c3c';
+
+  // Anxiety overlay
+  const anxLevel = disruptionCount / disruptions.length;
+  const overlay = document.getElementById('anxiety-overlay');
+  overlay.style.background = `rgba(180, 0, 0, ${anxLevel * 0.15})`;
+  overlay.style.boxShadow = `inset 0 0 ${anxLevel * 60}px rgba(180, 0, 0, ${anxLevel * 0.3})`;
+
+  // Screen shake
+  const scene = document.getElementById('routine-scene');
+  scene.classList.add('screen-shake');
+  setTimeout(() => scene.classList.remove('screen-shake'), 300);
+
+  if (disruptionCount >= 3) {
+    setTimeout(() => {
+      document.getElementById('routine-message').innerHTML += '<br><span style="color:#888;font-size:12px">The anxiety compounds. Each change makes the next one harder to cope with.</span>';
+    }, 1000);
+  }
+}
+
+document.getElementById('disrupt-btn').addEventListener('click', disruptRoutine);
+document.getElementById('reset-routine-btn').addEventListener('click', initRoutine);
+initRoutine();
+
+// ============== SCENARIO 5: SOCIAL CUES ==============
+const socialScenarios = [
+  {
+    face: '🙂',
+    context: 'Your coworker says "I\'m fine" with this expression after being passed over for a promotion.',
+    choices: ['They\'re genuinely fine', 'They\'re hiding disappointment', 'They\'re happy for whoever got it', 'They want to talk about it'],
+    correct: 1,
+    explanation: 'The slight, controlled smile often masks negative emotions. The context (just lost a promotion) is key — "I\'m fine" rarely means fine in this situation.',
+  },
+  {
+    face: '😊',
+    context: 'Someone at a party says "We should totally hang out sometime!" while already walking away.',
+    choices: ['They want to make specific plans', 'It\'s a polite social exit', 'They\'ll call you tomorrow', 'They forgot your name'],
+    correct: 1,
+    explanation: 'This is a social pleasantry, not a genuine invitation. The walking away is the key signal — they\'re ending the interaction politely.',
+  },
+  {
+    face: '😐',
+    context: 'Your friend checks their phone for the third time while you\'re telling a story.',
+    choices: ['They\'re waiting for an important call', 'They\'re bored but being polite', 'They\'re looking up something related', 'They\'re fully engaged'],
+    correct: 1,
+    explanation: 'Repeated phone-checking is usually a signal of disengagement. Most people won\'t directly say "this story is boring" — the phone is the indirect signal.',
+  },
+  {
+    face: '😄',
+    context: 'Your boss says "Interesting approach..." with a long pause after reviewing your work.',
+    choices: ['They love it', 'They think it\'s creative', 'They have concerns but are being diplomatic', 'They need more time to think'],
+    correct: 2,
+    explanation: '"Interesting" from a boss, followed by a pause, is often diplomatic language for "this isn\'t what I wanted." The pause signals they\'re choosing words carefully.',
+  },
+  {
+    face: '😮',
+    context: 'You mention your hobby of collecting vintage spoons. The person\'s eyes widen briefly.',
+    choices: ['They\'re fascinated and want to know more', 'They\'re surprised and possibly judging', 'They also collect spoons', 'They\'re having an allergic reaction'],
+    correct: 1,
+    explanation: 'A brief eye-widen for an unusual hobby is typically surprise, possibly with mild judgment. It\'s not the sustained wide-eyes of genuine fascination.',
+  },
+  {
+    face: '🤔',
+    context: 'Your friend says "Sure, I guess we could do that" when you suggest a restaurant.',
+    choices: ['They\'re excited to go', 'They\'d prefer somewhere else', 'They don\'t care either way', 'They\'re allergic to the food there'],
+    correct: 1,
+    explanation: '"I guess" signals reluctance. An enthusiastic "yes" looks very different. They\'re agreeing to avoid conflict but would prefer a different choice.',
+  },
+  {
+    face: '😂',
+    context: 'Someone laughs very loudly at your joke, then immediately looks at an attractive person nearby.',
+    choices: ['Your joke was hilarious', 'They\'re performing for the other person', 'They have a loud laugh naturally', 'They\'re laughing at something else'],
+    correct: 1,
+    explanation: 'The glance at the other person reveals the laugh was amplified for social performance — trying to appear fun/attractive to someone else. The joke was just a vehicle.',
+  },
+  {
+    face: '😬',
+    context: 'You ask someone if they like your new haircut. They say "It\'s... different!"',
+    choices: ['They love the unique style', 'They don\'t like it but won\'t say so', 'They genuinely think it\'s interesting', 'They haven\'t noticed the change'],
+    correct: 1,
+    explanation: 'The pause before "different" and the word choice itself are classic diplomatic language for disapproval. Genuine compliments are direct: "It looks great!"',
+  },
+];
+
+let socialIndex = 0;
+let socialCorrect = 0;
+let socialTotal = 0;
+
+function showSocialScenario() {
+  if (socialIndex >= socialScenarios.length) socialIndex = 0;
+  const s = socialScenarios[socialIndex];
+  const choicesEl = document.getElementById('social-choices');
+  const feedbackEl = document.getElementById('social-feedback');
+
+  document.getElementById('face-display').textContent = s.face;
+  document.getElementById('face-context').textContent = s.context;
+  feedbackEl.textContent = '';
+  feedbackEl.style.color = '';
+  document.getElementById('next-social-btn').style.display = 'none';
+
+  choicesEl.innerHTML = '';
+  s.choices.forEach((choice, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'social-choice';
+    btn.textContent = choice;
+    btn.addEventListener('click', () => answerSocial(i));
+    choicesEl.appendChild(btn);
+  });
+
+  updateSocialScore();
+}
+
+function answerSocial(chosen) {
+  const s = socialScenarios[socialIndex];
+  const buttons = document.querySelectorAll('.social-choice');
+  socialTotal++;
+
+  buttons.forEach((btn, i) => {
+    btn.style.pointerEvents = 'none';
+    if (i === s.correct) btn.classList.add('correct');
+    if (i === chosen && chosen !== s.correct) btn.classList.add('wrong');
+  });
+
+  const feedbackEl = document.getElementById('social-feedback');
+  if (chosen === s.correct) {
+    socialCorrect++;
+    feedbackEl.textContent = '✓ Correct! ' + s.explanation;
+    feedbackEl.style.color = '#2ecc71';
+  } else {
+    feedbackEl.textContent = '✗ ' + s.explanation;
+    feedbackEl.style.color = '#e74c3c';
+  }
+
+  updateSocialScore();
+  document.getElementById('next-social-btn').style.display = '';
+}
+
+function updateSocialScore() {
+  document.getElementById('social-score').textContent = socialTotal > 0
+    ? `Score: ${socialCorrect}/${socialTotal} — Now imagine doing this for every interaction, all day, every day.`
+    : '';
+}
+
+document.getElementById('next-social-btn').addEventListener('click', () => {
+  socialIndex++;
+  showSocialScenario();
+});
+
+showSocialScenario();
+
+</script>
+</body>
+</html>
